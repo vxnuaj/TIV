@@ -1,0 +1,39 @@
+name: ci
+# Manual only, to save Actions minutes. The same checks run locally with scripts/ci_local.sh.
+on:
+  workflow_dispatch:
+jobs:
+  lean:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build (lake -d lean build)
+        uses: leanprover/lean-action@v1
+        with:
+          build: true
+          test: false
+          lint: false
+          use-mathlib-cache: false
+      - name: Axiom audit (Tier K only)
+        run: lake -d lean exe axioms
+      - name: Experiment data
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r scripts/requirements.txt
+          scripts/fetch_data.sh
+      - name: Import tests
+        run: python3 -I scripts/test_frontend.py
+      - name: Provenance manifest is current
+        run: python3 -I scripts/make_manifest.py --check
+      - name: Semantics tests (Lean vs tilesem, litmus, recorded GPU results)
+        run: |
+          .venv/bin/python -I scripts/test_semantics.py
+      - name: Tier K certificates (if-merge with tokens, loop-split refutations)
+        run: |
+          for c in canon_if_merge_tokens_O3 refute_family1_signed_max_dynamic refute_family2_unsigned_dynamic refute_licm_nsw_speculated_O2 refute_licm_nsw_speculated_O3; do
+            lake -d lean env lean proofs/certs/$c.lean
+          done
+      - name: Command-line suite, end to end
+        run: .venv/bin/python -I scripts/test_cli.py

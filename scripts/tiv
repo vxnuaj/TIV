@@ -1,0 +1,8 @@
+#!/bin/sh
+# Public entry point (spec §6.2). `verify` and `optimize-and-verify` go to the driver; every other
+# subcommand (check, run, roundtrip, defined, refute, decisions, ...) goes to the Lean executable.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+case "$1" in
+  verify|optimize-and-verify) exec "$ROOT/.venv/bin/python" -I "$ROOT/scripts/tiv_cli.py" "$@" ;;
+  *) exec "$ROOT/lean/.lake/build/bin/tiv" "$@" ;;
+esac

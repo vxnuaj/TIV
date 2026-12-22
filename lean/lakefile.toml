@@ -1,0 +1,28 @@
+name = "tiv"
+version = "0.1.0"
+defaultTargets = ["TIV", "tiv", "axioms"]
+
+[[lean_lib]]
+name = "TIV"
+# TIV.TierK steers decide_cbv for real-kernel Tier K certificates; imported by those only.
+roots = ["TIV", "TIV.TierK"]
+# native_decide in certificates runs library code natively instead of interpreting it.
+precompileModules = true
+
+[[lean_exe]]
+name = "tiv"
+root = "Main"
+
+[[lean_exe]]
+name = "axioms"
+root = "AxiomAudit"
+supportInterpreter = true
+
+# Tier K certificates split into one module per run chunk (scripts/tierk_real.py);
+# each module is checked in its own process so memory does not accumulate across chunks.
+[[lean_lib]]
+name = "CertsK"
+# the Tier K proof modules live in the proofs folder next to this project
+srcDir = "../proofs"
+globs = ["CertsK.+"]
+moreLeanArgs = ["-DmaxRecDepth=100000000"]
